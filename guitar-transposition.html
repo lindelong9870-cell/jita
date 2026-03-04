@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>吉他转调 + 和弦图</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+SC:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0d0d;
+  --surface: #1a1a1a;
+  --border: #2a2a2a;
+  --accent: #e8c547;
+  --accent2: #ff6b35;
+  --text: #f0ece0;
+  --muted: #666;
+  --correct: #4caf50;
+  --wrong: #f44336;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: 'Noto Sans SC', sans-serif; min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center; padding: 20px;
+  background-image: radial-gradient(ellipse at 20% 50%, rgba(232,197,71,0.05) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(255,107,53,0.05) 0%, transparent 50%);
+}
+header { text-align: center; margin-bottom: 22px; padding-top: 14px; }
+header h1 {
+  font-family: 'Bebas Neue', cursive; font-size: clamp(2rem,5vw,3.2rem); letter-spacing: 6px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1;
+}
+header p { color: var(--muted); font-size: 0.78rem; letter-spacing: 2px; margin-top: 5px; font-weight: 300; }
+.container { width: 100%; max-width: 960px; }
+
+.nav-tabs { display: flex; margin-bottom: 22px; border: 1px solid var(--border); border-radius: 2px; overflow: hidden; }
+.nav-tab {
+  flex: 1; background: transparent; border: none; border-right: 1px solid var(--border);
+  color: var(--muted); padding: 12px 8px; font-family: 'Noto Sans SC', sans-serif;
+  font-size: 0.88rem; cursor: pointer; letter-spacing: 1px; transition: all 0.2s;
+}
+.nav-tab:last-child { border-right: none; }
+.nav-tab.active { background: rgba(232,197,71,0.1); color: var(--accent); }
+.nav-tab:hover:not(.active) { background: rgba(255,255,255,0.03); color: var(--text); }
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* TABLE */
+.table-section { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; margin-bottom: 20px; overflow: hidden; }
+.table-header { display: flex; align-items: center; justify-content: space-between; padding: 13px 20px; border-bottom: 1px solid var(--border); }
+.table-header span { font-family: 'Bebas Neue', cursive; font-size: 1rem; letter-spacing: 3px; color: var(--accent); }
+.table-content { overflow-x: auto; padding: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 460px; }
+table th { background: rgba(232,197,71,0.08); color: var(--accent); font-family: 'Bebas Neue', cursive; letter-spacing: 2px; padding: 9px 10px; text-align: center; font-size: 0.88rem; border: 1px solid var(--border); }
+table td { padding: 7px 10px; text-align: center; border: 1px solid var(--border); font-weight: 300; font-size: 0.85rem; }
+table tr:hover td { background: rgba(255,255,255,0.03); }
+table td:first-child { font-family: 'Bebas Neue', cursive; font-size: 0.95rem; letter-spacing: 2px; color: var(--accent2); background: rgba(255,107,53,0.05); }
+
+/* STATS */
+.stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 16px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); padding: 13px; text-align: center; border-radius: 2px; }
+.stat-card .stat-num { font-family: 'Bebas Neue', cursive; font-size: 1.7rem; letter-spacing: 2px; line-height: 1; }
+.stat-card .stat-num.green { color: var(--correct); }
+.stat-card .stat-num.red { color: var(--wrong); }
+.stat-card .stat-num.yellow { color: var(--accent); }
+.stat-card .stat-label { font-size: 0.67rem; color: var(--muted); letter-spacing: 1.5px; margin-top: 3px; }
+
+.diff-tabs { display: flex; gap: 10px; margin-bottom: 14px; }
+.diff-tab { flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 11px 12px; cursor: pointer; border-radius: 2px; text-align: left; transition: all 0.2s; display: flex; flex-direction: column; gap: 3px; }
+.diff-tab:hover:not(.active) { border-color: var(--accent); }
+.diff-tab.active { border-color: var(--accent); background: rgba(232,197,71,0.07); }
+.diff-tab .diff-label { font-family: 'Bebas Neue', cursive; font-size: 0.95rem; letter-spacing: 3px; color: var(--muted); transition: color 0.2s; }
+.diff-tab.active .diff-label { color: var(--accent); }
+.diff-tab .diff-desc { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.5px; font-weight: 300; }
+
+.quiz-controls { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+.select-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 120px; }
+.select-group label { font-size: 0.67rem; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; }
+select { background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 9px 12px; border-radius: 2px; font-family: 'Noto Sans SC', sans-serif; font-size: 0.87rem; cursor: pointer; appearance: none; outline: none; transition: border-color 0.2s; }
+select:focus { border-color: var(--accent); }
+.btn { background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; color: #0d0d0d; padding: 10px 22px; font-family: 'Bebas Neue', cursive; font-size: 0.93rem; letter-spacing: 3px; cursor: pointer; border-radius: 2px; transition: opacity 0.2s, transform 0.1s; align-self: flex-end; }
+.btn:hover { opacity: 0.9; transform: translateY(-1px); }
+.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 10px 16px; font-family: 'Bebas Neue', cursive; font-size: 0.88rem; letter-spacing: 2px; cursor: pointer; border-radius: 2px; transition: all 0.2s; align-self: flex-end; }
+.btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+.mode-tabs { display: flex; margin-bottom: 14px; border: 1px solid var(--border); border-radius: 2px; overflow: hidden; }
+.mode-tab { flex: 1; background: transparent; border: none; border-right: 1px solid var(--border); color: var(--muted); padding: 9px; font-family: 'Noto Sans SC', sans-serif; font-size: 0.8rem; cursor: pointer; letter-spacing: 1px; transition: all 0.2s; }
+.mode-tab:last-child { border-right: none; }
+.mode-tab.active { background: rgba(232,197,71,0.1); color: var(--accent); }
+
+.question-card { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 26px; margin-bottom: 14px; text-align: center; position: relative; overflow: hidden; }
+.question-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.question-meta { display: flex; justify-content: space-between; margin-bottom: 18px; font-size: 0.7rem; color: var(--muted); letter-spacing: 1px; }
+.question-text { margin-bottom: 22px; }
+.question-text .q-label { font-size: 0.7rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+.question-text .q-main { font-family: 'Bebas Neue', cursive; font-size: clamp(1.6rem,5vw,2.5rem); letter-spacing: 4px; color: var(--text); line-height: 1.2; }
+.question-text .q-main span.chord { color: var(--accent); }
+.question-text .q-main span.arrow { color: var(--muted); margin: 0 10px; }
+.question-text .q-main span.key { color: var(--accent2); }
+
+.options-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 7px; margin-bottom: 14px; }
+.option-btn { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 9px 0; font-family: 'Bebas Neue', cursive; font-size: 0.93rem; cursor: pointer; border-radius: 2px; transition: all 0.15s; }
+.option-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
+.option-btn.correct { border-color: var(--correct); background: rgba(76,175,80,0.15); color: var(--correct); }
+.option-btn.wrong { border-color: var(--wrong); background: rgba(244,67,54,0.1); color: var(--wrong); }
+.option-btn:disabled { cursor: not-allowed; opacity: 0.7; transform: none; }
+
+.answer-section { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.answer-input { background: var(--bg); border: 2px solid var(--border); color: var(--text); padding: 10px 16px; font-size: 1.3rem; font-family: 'Bebas Neue', cursive; letter-spacing: 3px; width: 110px; text-align: center; border-radius: 2px; outline: none; transition: border-color 0.2s; }
+.answer-input:focus { border-color: var(--accent); }
+.answer-input.correct { border-color: var(--correct); background: rgba(76,175,80,0.08); }
+.answer-input.wrong { border-color: var(--wrong); background: rgba(244,67,54,0.08); }
+
+.feedback { min-height: 30px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 0.87rem; letter-spacing: 1px; }
+.feedback.correct { color: var(--correct); }
+.feedback.wrong { color: var(--wrong); }
+.feedback .correct-ans { font-family: 'Bebas Neue', cursive; font-size: 1.05rem; color: var(--accent); }
+
+.next-btn { display: none; margin: 10px auto 0; }
+.next-btn.visible { display: block; }
+
+/* LV3 PROGRESSION */
+.prog-display { display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 22px; }
+.prog-chord {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 2px;
+  padding: 10px 14px; min-width: 60px; transition: all 0.2s;
+}
+.prog-chord.asking { border-color: var(--accent); background: rgba(232,197,71,0.06); }
+.prog-chord.revealed-correct { border-color: var(--correct); background: rgba(76,175,80,0.08); }
+.prog-chord.revealed-wrong { border-color: var(--wrong); background: rgba(244,67,54,0.08); }
+.prog-chord .pc-degree { font-family: 'Bebas Neue', cursive; font-size: 1.4rem; letter-spacing: 2px; color: var(--muted); }
+.prog-chord.asking .pc-degree { color: var(--accent); }
+.prog-chord .pc-name { font-size: 0.72rem; color: var(--muted); letter-spacing: 1px; }
+.prog-chord .pc-answer { font-family: 'Bebas Neue', cursive; font-size: 1.1rem; letter-spacing: 1px; color: var(--text); }
+.prog-chord .pc-question { font-family: 'Bebas Neue', cursive; font-size: 1.5rem; color: var(--accent); }
+.prog-arrow { color: var(--muted); font-size: 1rem; }
+.prog-info { font-size: 0.75rem; color: var(--muted); margin-bottom: 16px; letter-spacing: 1px; text-align: center; }
+.chord-type-badge {
+  display: inline-block; font-size: 0.68rem; padding: 2px 7px; border-radius: 10px; margin-left: 4px;
+  letter-spacing: 0.5px;
+}
+.badge-maj { background: rgba(232,197,71,0.15); color: var(--accent); border: 1px solid rgba(232,197,71,0.3); }
+.badge-min { background: rgba(100,149,237,0.15); color: #6495ed; border: 1px solid rgba(100,149,237,0.3); }
+.badge-dim { background: rgba(244,67,54,0.1); color: #f44336; border: 1px solid rgba(244,67,54,0.2); }
+
+/* LV4 full progression answer */
+.lv4-answer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px; margin-top: 18px;
+}
+.lv4-chord-card {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 2px;
+  padding: 10px 8px; text-align: center; cursor: pointer; transition: all 0.2s;
+  position: relative;
+}
+.lv4-chord-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.lv4-chord-card.hidden-card {
+  border: 2px dashed var(--accent); background: rgba(232,197,71,0.04);
+  display: flex; align-items: center; justify-content: center; min-height: 180px;
+}
+.lv4-chord-card .degree-badge {
+  position: absolute; top: 6px; left: 8px;
+  font-family: 'Bebas Neue', cursive; font-size: 0.85rem; letter-spacing: 2px; color: var(--muted);
+}
+.lv4-chord-card .lv4-chord-name {
+  font-family: 'Bebas Neue', cursive; font-size: 1.1rem; letter-spacing: 2px; color: var(--accent);
+  margin-bottom: 2px; margin-top: 16px;
+}
+.lv4-chord-card .lv4-chord-type { font-size: 0.65rem; color: var(--muted); margin-bottom: 6px; }
+.lv4-chord-card svg { display: block; margin: 0 auto; }
+.lv4-reveal-btn {
+  font-family: 'Bebas Neue', cursive; font-size: 1.2rem; letter-spacing: 3px;
+  color: var(--accent); text-align: center;
+}
+.lv4-reveal-btn span { font-size: 0.75rem; display: block; color: var(--muted); letter-spacing: 1px; font-family: 'Noto Sans SC', sans-serif; margin-top: 4px; }
+.lv4-section-title {
+  font-family: 'Bebas Neue', cursive; font-size: 0.85rem; letter-spacing: 3px;
+  color: var(--muted); margin-top: 20px; margin-bottom: 10px;
+}
+.prog-chord-diagram { margin-top: 8px; }
+.lv4-input {
+  background: transparent; border: none; border-bottom: 2px solid var(--accent);
+  color: var(--text); font-family: 'Bebas Neue', cursive; font-size: 1.1rem;
+  letter-spacing: 2px; width: 52px; text-align: center; outline: none;
+  padding: 4px 2px; margin-top: 4px;
+}
+.lv4-input::placeholder { color: var(--muted); }
+.lv4-input:focus { border-bottom-color: var(--accent2); }
+
+/* RELATED CHORDS */
+.related-section { margin-top: 6px; }
+.related-title { font-family: 'Bebas Neue', cursive; font-size: 0.85rem; letter-spacing: 3px; color: var(--muted); margin-bottom: 10px; }
+
+/* CHORD PAGE */
+.chord-page-controls { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: flex-end; }
+.chord-filter-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 110px; }
+.chord-filter-group label { font-size: 0.67rem; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; }
+
+.chord-root-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.chord-type-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.ctype-btn { background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 6px 13px; font-family: 'Noto Sans SC', sans-serif; font-size: 0.76rem; cursor: pointer; border-radius: 20px; transition: all 0.2s; }
+.ctype-btn.active { background: rgba(232,197,71,0.12); border-color: var(--accent); color: var(--accent); }
+.ctype-btn:hover:not(.active) { border-color: var(--muted); color: var(--text); }
+.croot-btn { background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 7px 0; font-family: 'Bebas Neue', cursive; font-size: 1rem; letter-spacing: 2px; cursor: pointer; border-radius: 2px; transition: all 0.2s; width: 42px; text-align: center; }
+.croot-btn.active { background: rgba(255,107,53,0.12); border-color: var(--accent2); color: var(--accent2); }
+.croot-btn:hover:not(.active) { border-color: var(--muted); color: var(--text); }
+
+.chords-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px,1fr)); gap: 12px; }
+.chord-card { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 12px 8px; text-align: center; cursor: pointer; transition: all 0.2s; }
+.chord-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
+.chord-card .chord-name { font-family: 'Bebas Neue', cursive; font-size: 1.15rem; letter-spacing: 2px; color: var(--accent); margin-bottom: 4px; }
+.chord-card .chord-type-label { font-size: 0.66rem; color: var(--muted); margin-bottom: 8px; }
+.chord-card svg { display: block; margin: 0 auto; }
+
+/* MODAL */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.87); z-index: 1000; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 30px 28px; max-width: 360px; width: 90%; position: relative; text-align: center; }
+.modal::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.modal-close { position: absolute; top: 11px; right: 14px; background: none; border: none; color: var(--muted); font-size: 1.1rem; cursor: pointer; transition: color 0.2s; }
+.modal-close:hover { color: var(--text); }
+.modal-chord-name { font-family: 'Bebas Neue', cursive; font-size: 1.9rem; letter-spacing: 4px; color: var(--accent); margin-bottom: 3px; }
+.modal-chord-type { font-size: 0.78rem; color: var(--muted); margin-bottom: 18px; letter-spacing: 1px; }
+.modal-chord-notes { font-size: 0.8rem; color: var(--muted); margin-top: 14px; letter-spacing: 1px; }
+.modal-chord-notes span { color: var(--text); }
+.modal-fingers { font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
+.modal-nav { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
+.modal-nav button { background: var(--bg); border: 1px solid var(--border); color: var(--muted); padding: 7px 14px; font-family: 'Bebas Neue', cursive; font-size: 0.82rem; letter-spacing: 2px; cursor: pointer; border-radius: 2px; transition: all 0.2s; }
+.modal-nav button:hover { border-color: var(--accent); color: var(--accent); }
+
+/* INSTRUMENT TOGGLE */
+.instrument-toggle {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 18px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 2px;
+  padding: 6px 8px; width: fit-content;
+}
+.instrument-toggle span { font-size: 0.68rem; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; white-space: nowrap; }
+.inst-btn {
+  background: transparent; border: 1px solid var(--border); color: var(--muted);
+  padding: 6px 16px; font-family: 'Noto Sans SC', sans-serif; font-size: 0.82rem;
+  cursor: pointer; border-radius: 2px; transition: all 0.2s; letter-spacing: 0.5px; white-space: nowrap;
+}
+.inst-btn.active { background: rgba(232,197,71,0.12); border-color: var(--accent); color: var(--accent); }
+.inst-btn:hover:not(.active) { border-color: var(--muted); color: var(--text); }
+
+@media (max-width: 600px) {
+  .options-grid { grid-template-columns: repeat(4,1fr); }
+  .diff-tabs { flex-direction: column; }
+  .chords-grid { grid-template-columns: repeat(auto-fill, minmax(120px,1fr)); }
+  .instrument-toggle { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>吉他转调 · 和弦图</h1>
+  <p>GUITAR TRANSPOSITION &amp; CHORD DIAGRAMS</p>
+</header>
+
+<div class="container">
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('quiz',this)">🎯 答题训练</button>
+    <button class="nav-tab" onclick="showPage('chords',this)">🎸 和弦图</button>
+    <button class="nav-tab" onclick="showPage('table',this)">📖 对照表</button>
+  </div>
+  <div class="instrument-toggle">
+    <span>乐器：</span>
+    <button class="inst-btn active" id="instGuitar" onclick="setInstrument('guitar',this)">🎸 吉他</button>
+    <button class="inst-btn" id="instUke" onclick="setInstrument('uke',this)">🌺 尤克里里</button>
+  </div>
+
+  <!-- ===== QUIZ PAGE ===== -->
+  <div class="page active" id="page-quiz">
+    <div class="stats">
+      <div class="stat-card"><div class="stat-num yellow" id="statTotal">0</div><div class="stat-label">总题数</div></div>
+      <div class="stat-card"><div class="stat-num green" id="statCorrect">0</div><div class="stat-label">答对</div></div>
+      <div class="stat-card"><div class="stat-num red" id="statWrong">0</div><div class="stat-label">答错</div></div>
+    </div>
+    <div class="diff-tabs">
+      <button class="diff-tab active" onclick="setDifficulty(1,this)">
+        <span class="diff-label">难度 1</span><span class="diff-desc">单调查音 · E调3=?</span>
+      </button>
+      <button class="diff-tab" onclick="setDifficulty(2,this)">
+        <span class="diff-label">难度 2</span><span class="diff-desc">跨调转换 · D调5→F调=?</span>
+      </button>
+      <button class="diff-tab" onclick="setDifficulty(3,this)">
+        <span class="diff-label">难度 3</span><span class="diff-desc">和弦走向 · C调1645=?</span>
+      </button>
+      <button class="diff-tab" onclick="setDifficulty(4,this)">
+        <span class="diff-label">难度 4</span><span class="diff-desc">完整走向 · C调1645全部和弦</span>
+      </button>
+    </div>
+    <div class="quiz-controls">
+      <div id="lv1Controls" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;width:100%">
+        <div class="select-group"><label>调式</label><select id="lv1KeySelect"><option value="random">随机</option></select></div>
+        <div class="select-group"><label>方向</label>
+          <select id="lv1DirSelect">
+            <option value="numToNote">数字 → 音名</option>
+            <option value="noteToNum">音名 → 数字</option>
+            <option value="random">随机</option>
+          </select>
+        </div>
+        <button class="btn" onclick="generateQuestion()">出题</button>
+        <button class="btn-outline" onclick="resetStats()">重置</button>
+      </div>
+      <div id="lv2Controls" style="display:none;gap:10px;flex-wrap:wrap;align-items:flex-end;width:100%">
+        <div class="select-group"><label>出题调</label><select id="fromKeySelect"><option value="random">随机</option></select></div>
+        <div class="select-group"><label>转到调</label><select id="toKeySelect"><option value="random">随机</option></select></div>
+        <div class="select-group"><label>方向</label>
+          <select id="dirSelect">
+            <option value="numToNote">数字 → 音名</option>
+            <option value="noteToNum">音名 → 数字</option>
+            <option value="random">随机</option>
+          </select>
+        </div>
+        <button class="btn" onclick="generateQuestion()">出题</button>
+        <button class="btn-outline" onclick="resetStats()">重置</button>
+      </div>
+      <div id="lv3Controls" style="display:none;gap:10px;flex-wrap:wrap;align-items:flex-end;width:100%">
+        <div class="select-group"><label>调式</label><select id="lv3KeySelect"><option value="random">随机</option></select></div>
+        <div class="select-group"><label>走向类型</label>
+          <select id="lv3ProgSelect">
+            <option value="random">随机</option>
+            <option value="1645">1645</option>
+            <option value="1456">1456</option>
+            <option value="1564">1564</option>
+            <option value="1625">1625</option>
+            <option value="1234">1234</option>
+            <option value="1357">1357（大三和弦）</option>
+            <option value="2516">2516</option>
+            <option value="6251">6251</option>
+          </select>
+        </div>
+        <div class="select-group"><label>题型</label>
+          <select id="lv3TypeSelect">
+            <option value="chordName">级数→和弦名</option>
+            <option value="chordType">和弦性质（大/小）</option>
+            <option value="random">随机</option>
+          </select>
+        </div>
+        <button class="btn" onclick="generateQuestion()">出题</button>
+        <button class="btn-outline" onclick="resetStats()">重置</button>
+      </div>
+      <div id="lv4Controls" style="display:none;gap:10px;flex-wrap:wrap;align-items:flex-end;width:100%">
+        <div class="select-group"><label>调式</label><select id="lv4KeySelect"><option value="random">随机</option></select></div>
+        <div class="select-group"><label>走向</label>
+          <select id="lv4ProgSelect">
+            <option value="random">随机</option>
+            <option value="1645">1645</option>
+            <option value="1456">1456</option>
+            <option value="1564">1564</option>
+            <option value="1625">1625</option>
+            <option value="1234">1234</option>
+            <option value="1357">1357</option>
+            <option value="2516">2516</option>
+            <option value="6251">6251</option>
+          </select>
+        </div>
+        <button class="btn" onclick="generateQuestion()">出题</button>
+        <button class="btn-outline" onclick="resetStats()">重置</button>
+      </div>
+    </div>
+    <div class="mode-tabs">
+      <button class="mode-tab active" onclick="setMode('options',this)">选择题</button>
+      <button class="mode-tab" onclick="setMode('input',this)">输入题</button>
+    </div>
+    <div class="question-card">
+      <div class="question-meta"><span id="qMode">-</span><span id="qProgress">准备开始</span></div>
+      <div class="question-text">
+        <div class="q-label">问题</div>
+        <div class="q-main" id="qText">点击「出题」开始练习</div>
+      </div>
+      <div id="optionsArea" class="options-grid"></div>
+      <div id="inputArea" class="answer-section" style="display:none">
+        <input type="text" class="answer-input" id="answerInput" placeholder="?" maxlength="4"
+          onkeydown="if(event.key==='Enter') checkInput()">
+        <button class="btn" onclick="checkInput()">确认</button>
+      </div>
+      <div class="feedback" id="feedback"></div>
+      <button class="btn next-btn" id="nextBtn" onclick="generateQuestion()">下一题 →</button>
+    </div>
+    <div id="relatedSection" style="display:none" class="related-section">
+      <div class="related-title">📌 答案相关和弦</div>
+      <div id="relatedGrid" class="chords-grid" style="grid-template-columns:repeat(auto-fill,minmax(125px,1fr))"></div>
+    </div>
+  </div>
+
+  <!-- ===== CHORD PAGE ===== -->
+  <div class="page" id="page-chords">
+    <div class="chord-root-tabs" id="chordRootTabs"></div>
+    <div class="chord-type-tabs" id="chordTypeTabs"></div>
+    <div class="chords-grid" id="chordsGrid"></div>
+  </div>
+
+  <!-- ===== TABLE PAGE ===== -->
+  <div class="page" id="page-table">
+    <div class="table-section">
+      <div class="table-header"><span>📖 调式音名对照表（C D E F G A B）</span></div>
+      <div class="table-content"><table id="refTable"></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="chordModal" onclick="closeModalBg(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-chord-name" id="modalName"></div>
+    <div class="modal-chord-type" id="modalType"></div>
+    <svg id="modalSvg" style="display:block;margin:0 auto"></svg>
+    <div class="modal-chord-notes">构成音：<span id="modalNotes"></span></div>
+    <div class="modal-fingers" id="modalFingers"></div>
+    <div class="modal-nav">
+      <button onclick="modalNav(-1)">← 上一个</button>
+      <button onclick="modalNav(1)">下一个 →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+const ALL_KEYS = ['C','D','E','F','G','A','B'];
+const KEY_SCALES = {
+  'C':['C','D','E','F','G','A','B'],
+  'D':['D','E','F#','G','A','B','C#'],
+  'E':['E','F#','G#','A','B','C#','D#'],
+  'F':['F','G','A','Bb','C','D','E'],
+  'G':['G','A','B','C','D','E','F#'],
+  'A':['A','B','C#','D','E','F#','G#'],
+  'B':['B','C#','D#','E','F#','G#','A#'],
+};
+
+// Chord DB: frets = [E,A,D,G,B,e], -1=mute, 0=open
+const CHORD_DB = [
+  {root:'C',type:'maj',typeFull:'大三和弦',frets:[-1,3,2,0,1,0],fingers:[0,3,2,0,1,0],notes:'C E G'},
+  {root:'C',type:'m',  typeFull:'小三和弦',frets:[-1,3,5,5,4,3],fingers:[0,1,3,4,2,1],notes:'C Eb G',barre:{fret:3,from:1,to:5}},
+  {root:'C',type:'7',  typeFull:'属七和弦',frets:[-1,3,2,3,1,0],fingers:[0,3,2,4,1,0],notes:'C E G Bb'},
+  {root:'C',type:'maj7',typeFull:'大七和弦',frets:[-1,3,2,0,0,0],fingers:[0,3,2,0,0,0],notes:'C E G B'},
+  {root:'C',type:'m7', typeFull:'小七和弦',frets:[-1,3,1,3,1,3],fingers:[0,3,1,4,1,4],notes:'C Eb G Bb'},
+  {root:'C',type:'sus2',typeFull:'挂二和弦',frets:[-1,3,0,0,1,3],fingers:[0,2,0,0,1,4],notes:'C D G'},
+  {root:'C',type:'sus4',typeFull:'挂四和弦',frets:[-1,3,3,0,1,1],fingers:[0,3,4,0,1,1],notes:'C F G'},
+
+  {root:'D',type:'maj',typeFull:'大三和弦',frets:[-1,-1,0,2,3,2],fingers:[0,0,0,1,3,2],notes:'D F# A'},
+  {root:'D',type:'m',  typeFull:'小三和弦',frets:[-1,-1,0,2,3,1],fingers:[0,0,0,2,3,1],notes:'D F A'},
+  {root:'D',type:'7',  typeFull:'属七和弦',frets:[-1,-1,0,2,1,2],fingers:[0,0,0,2,1,3],notes:'D F# A C'},
+  {root:'D',type:'maj7',typeFull:'大七和弦',frets:[-1,-1,0,2,2,2],fingers:[0,0,0,1,1,1],notes:'D F# A C#'},
+  {root:'D',type:'m7', typeFull:'小七和弦',frets:[-1,-1,0,2,1,1],fingers:[0,0,0,3,1,1],notes:'D F A C'},
+  {root:'D',type:'sus2',typeFull:'挂二和弦',frets:[-1,-1,0,2,3,0],fingers:[0,0,0,1,3,0],notes:'D E A'},
+  {root:'D',type:'sus4',typeFull:'挂四和弦',frets:[-1,-1,0,2,3,3],fingers:[0,0,0,1,3,4],notes:'D G A'},
+
+  {root:'E',type:'maj',typeFull:'大三和弦',frets:[0,2,2,1,0,0],fingers:[0,2,3,1,0,0],notes:'E G# B'},
+  {root:'E',type:'m',  typeFull:'小三和弦',frets:[0,2,2,0,0,0],fingers:[0,2,3,0,0,0],notes:'E G B'},
+  {root:'E',type:'7',  typeFull:'属七和弦',frets:[0,2,0,1,0,0],fingers:[0,2,0,1,0,0],notes:'E G# B D'},
+  {root:'E',type:'maj7',typeFull:'大七和弦',frets:[0,2,1,1,0,0],fingers:[0,3,1,2,0,0],notes:'E G# B D#'},
+  {root:'E',type:'m7', typeFull:'小七和弦',frets:[0,2,2,0,3,0],fingers:[0,2,3,0,4,0],notes:'E G B D'},
+  {root:'E',type:'sus2',typeFull:'挂二和弦',frets:[0,2,4,4,0,0],fingers:[0,1,3,4,0,0],notes:'E F# B'},
+  {root:'E',type:'sus4',typeFull:'挂四和弦',frets:[0,2,2,2,0,0],fingers:[0,2,3,4,0,0],notes:'E A B'},
+
+  {root:'F',type:'maj',typeFull:'大三和弦',frets:[1,1,2,3,3,1],fingers:[1,1,2,3,4,1],notes:'F A C',barre:{fret:1,from:0,to:5}},
+  {root:'F',type:'m',  typeFull:'小三和弦',frets:[1,3,3,1,1,1],fingers:[1,3,4,1,1,1],notes:'F Ab C',barre:{fret:1,from:0,to:5}},
+  {root:'F',type:'7',  typeFull:'属七和弦',frets:[1,1,2,3,1,1],fingers:[1,1,2,3,1,1],notes:'F A C Eb',barre:{fret:1,from:0,to:5}},
+  {root:'F',type:'maj7',typeFull:'大七和弦',frets:[-1,-1,3,2,1,0],fingers:[0,0,4,3,2,0],notes:'F A C E'},
+  {root:'F',type:'m7', typeFull:'小七和弦',frets:[1,3,3,1,4,1],fingers:[1,2,3,1,4,1],notes:'F Ab C Eb',barre:{fret:1,from:0,to:5}},
+  {root:'F',type:'sus2',typeFull:'挂二和弦',frets:[-1,-1,3,0,1,1],fingers:[0,0,3,0,1,1],notes:'F G C'},
+  {root:'F',type:'sus4',typeFull:'挂四和弦',frets:[-1,-1,3,3,1,1],fingers:[0,0,3,4,1,1],notes:'F Bb C'},
+
+  {root:'G',type:'maj',typeFull:'大三和弦',frets:[3,2,0,0,0,3],fingers:[2,1,0,0,0,3],notes:'G B D'},
+  {root:'G',type:'m',  typeFull:'小三和弦',frets:[3,5,5,3,3,3],fingers:[1,3,4,1,1,1],notes:'G Bb D',barre:{fret:3,from:0,to:5}},
+  {root:'G',type:'7',  typeFull:'属七和弦',frets:[3,2,0,0,0,1],fingers:[3,2,0,0,0,1],notes:'G B D F'},
+  {root:'G',type:'maj7',typeFull:'大七和弦',frets:[3,2,0,0,2,2],fingers:[3,2,0,0,1,1],notes:'G B D F#'},
+  {root:'G',type:'m7', typeFull:'小七和弦',frets:[3,1,0,0,3,3],fingers:[2,1,0,0,3,4],notes:'G Bb D F'},
+  {root:'G',type:'sus2',typeFull:'挂二和弦',frets:[3,0,0,2,3,3],fingers:[2,0,0,1,3,4],notes:'G A D'},
+  {root:'G',type:'sus4',typeFull:'挂四和弦',frets:[3,3,0,0,1,1],fingers:[3,4,0,0,1,1],notes:'G C D'},
+
+  {root:'A',type:'maj',typeFull:'大三和弦',frets:[-1,0,2,2,2,0],fingers:[0,0,1,2,3,0],notes:'A C# E'},
+  {root:'A',type:'m',  typeFull:'小三和弦',frets:[-1,0,2,2,1,0],fingers:[0,0,2,3,1,0],notes:'A C E'},
+  {root:'A',type:'7',  typeFull:'属七和弦',frets:[-1,0,2,0,2,0],fingers:[0,0,2,0,3,0],notes:'A C# E G'},
+  {root:'A',type:'maj7',typeFull:'大七和弦',frets:[-1,0,2,1,2,0],fingers:[0,0,2,1,3,0],notes:'A C# E G#'},
+  {root:'A',type:'m7', typeFull:'小七和弦',frets:[-1,0,2,0,1,0],fingers:[0,0,2,0,1,0],notes:'A C E G'},
+  {root:'A',type:'sus2',typeFull:'挂二和弦',frets:[-1,0,2,2,0,0],fingers:[0,0,1,2,0,0],notes:'A B E'},
+  {root:'A',type:'sus4',typeFull:'挂四和弦',frets:[-1,0,2,2,3,0],fingers:[0,0,1,2,4,0],notes:'A D E'},
+
+  {root:'B',type:'maj',typeFull:'大三和弦',frets:[-1,2,4,4,4,2],fingers:[0,1,2,3,4,1],notes:'B D# F#',barre:{fret:2,from:1,to:5}},
+  {root:'B',type:'m',  typeFull:'小三和弦',frets:[-1,2,4,4,3,2],fingers:[0,1,3,4,2,1],notes:'B D F#',barre:{fret:2,from:1,to:5}},
+  {root:'B',type:'7',  typeFull:'属七和弦',frets:[-1,2,1,2,0,2],fingers:[0,2,1,3,0,4],notes:'B D# F# A'},
+  {root:'B',type:'maj7',typeFull:'大七和弦',frets:[-1,2,4,3,4,2],fingers:[0,1,3,2,4,1],notes:'B D# F# A#',barre:{fret:2,from:1,to:5}},
+  {root:'B',type:'m7', typeFull:'小七和弦',frets:[-1,2,4,2,3,2],fingers:[0,1,3,1,2,1],notes:'B D F# A',barre:{fret:2,from:1,to:5}},
+  {root:'B',type:'sus2',typeFull:'挂二和弦',frets:[-1,2,4,4,2,2],fingers:[0,1,3,4,1,1],notes:'B C# F#',barre:{fret:2,from:1,to:5}},
+  {root:'B',type:'sus4',typeFull:'挂四和弦',frets:[-1,2,4,4,5,2],fingers:[0,1,2,3,4,1],notes:'B E F#',barre:{fret:2,from:1,to:5}},
+];
+
+const CHORD_TYPES = [
+  {type:'all',label:'全部'},
+  {type:'maj',label:'大三'},
+  {type:'m',label:'小三'},
+  {type:'7',label:'属七'},
+  {type:'maj7',label:'大七'},
+  {type:'m7',label:'小七'},
+  {type:'sus2',label:'挂二'},
+  {type:'sus4',label:'挂四'},
+];
+
+// ===== UKULELE CHORD DB =====
+// frets = [G,C,E,A] (4 strings, standard tuning)
+const UKE_CHORD_DB = [
+  // ---- C ----
+  {root:'C',type:'maj', typeFull:'大三和弦',frets:[0,0,0,3],fingers:[0,0,0,3],notes:'C E G'},
+  {root:'C',type:'m',   typeFull:'小三和弦',frets:[0,3,3,3],fingers:[0,1,2,3],notes:'C Eb G',barre:{fret:3,from:1,to:3}},
+  {root:'C',type:'7',   typeFull:'属七和弦',frets:[0,0,0,2],fingers:[0,0,0,2],notes:'C E G Bb'},
+  {root:'C',type:'maj7',typeFull:'大七和弦',frets:[0,0,0,2],fingers:[0,0,0,2],notes:'C E G B'},
+  {root:'C',type:'m7',  typeFull:'小七和弦',frets:[0,3,3,3],fingers:[0,1,2,3],notes:'C Eb G Bb',barre:{fret:3,from:1,to:3}},
+  {root:'C',type:'sus2',typeFull:'挂二和弦',frets:[0,2,3,3],fingers:[0,1,3,4],notes:'C D G'},
+  {root:'C',type:'sus4',typeFull:'挂四和弦',frets:[0,0,1,3],fingers:[0,0,1,3],notes:'C F G'},
+
+  // ---- D ----
+  {root:'D',type:'maj', typeFull:'大三和弦',frets:[2,2,2,0],fingers:[1,2,3,0],notes:'D F# A'},
+  {root:'D',type:'m',   typeFull:'小三和弦',frets:[2,2,1,0],fingers:[2,3,1,0],notes:'D F A'},
+  {root:'D',type:'7',   typeFull:'属七和弦',frets:[2,2,2,3],fingers:[1,2,3,4],notes:'D F# A C'},
+  {root:'D',type:'maj7',typeFull:'大七和弦',frets:[2,2,2,4],fingers:[1,2,3,4],notes:'D F# A C#'},
+  {root:'D',type:'m7',  typeFull:'小七和弦',frets:[2,2,1,3],fingers:[2,3,1,4],notes:'D F A C'},
+  {root:'D',type:'sus2',typeFull:'挂二和弦',frets:[2,2,0,0],fingers:[1,2,0,0],notes:'D E A'},
+  {root:'D',type:'sus4',typeFull:'挂四和弦',frets:[0,2,3,0],fingers:[0,1,3,0],notes:'D G A'},
+
+  // ---- E ----
+  {root:'E',type:'maj', typeFull:'大三和弦',frets:[4,4,4,2],fingers:[2,3,4,1],notes:'E G# B',barre:{fret:4,from:0,to:2}},
+  {root:'E',type:'m',   typeFull:'小三和弦',frets:[0,4,3,2],fingers:[0,3,2,1],notes:'E G B'},
+  {root:'E',type:'7',   typeFull:'属七和弦',frets:[1,2,0,2],fingers:[1,3,0,2],notes:'E G# B D'},
+  {root:'E',type:'maj7',typeFull:'大七和弦',frets:[1,3,0,2],fingers:[1,4,0,2],notes:'E G# B D#'},
+  {root:'E',type:'m7',  typeFull:'小七和弦',frets:[0,2,0,2],fingers:[0,2,0,3],notes:'E G B D'},
+  {root:'E',type:'sus2',typeFull:'挂二和弦',frets:[4,4,2,2],fingers:[3,4,1,2],notes:'E F# B',barre:{fret:2,from:2,to:3}},
+  {root:'E',type:'sus4',typeFull:'挂四和弦',frets:[2,2,0,0],fingers:[1,2,0,0],notes:'E A B'},
+
+  // ---- F ----
+  {root:'F',type:'maj', typeFull:'大三和弦',frets:[2,0,1,0],fingers:[2,0,1,0],notes:'F A C'},
+  {root:'F',type:'m',   typeFull:'小三和弦',frets:[1,0,1,3],fingers:[1,0,2,4],notes:'F Ab C'},
+  {root:'F',type:'7',   typeFull:'属七和弦',frets:[2,3,1,0],fingers:[2,3,1,0],notes:'F A C Eb'},
+  {root:'F',type:'maj7',typeFull:'大七和弦',frets:[2,4,1,0],fingers:[2,4,1,0],notes:'F A C E'},
+  {root:'F',type:'m7',  typeFull:'小七和弦',frets:[1,3,1,3],fingers:[1,3,1,4],notes:'F Ab C Eb',barre:{fret:1,from:0,to:2}},
+  {root:'F',type:'sus2',typeFull:'挂二和弦',frets:[0,0,1,3],fingers:[0,0,1,3],notes:'F G C'},
+  {root:'F',type:'sus4',typeFull:'挂四和弦',frets:[0,0,1,1],fingers:[0,0,1,2],notes:'F Bb C',barre:{fret:1,from:2,to:3}},
+
+  // ---- G ----
+  {root:'G',type:'maj', typeFull:'大三和弦',frets:[0,2,3,2],fingers:[0,1,3,2],notes:'G B D'},
+  {root:'G',type:'m',   typeFull:'小三和弦',frets:[0,2,3,1],fingers:[0,2,3,1],notes:'G Bb D'},
+  {root:'G',type:'7',   typeFull:'属七和弦',frets:[0,2,1,2],fingers:[0,2,1,3],notes:'G B D F'},
+  {root:'G',type:'maj7',typeFull:'大七和弦',frets:[0,2,2,2],fingers:[0,1,2,3],notes:'G B D F#'},
+  {root:'G',type:'m7',  typeFull:'小七和弦',frets:[0,2,1,1],fingers:[0,3,1,2],notes:'G Bb D F'},
+  {root:'G',type:'sus2',typeFull:'挂二和弦',frets:[0,2,3,0],fingers:[0,1,3,0],notes:'G A D'},
+  {root:'G',type:'sus4',typeFull:'挂四和弦',frets:[0,2,3,3],fingers:[0,1,2,3],notes:'G C D'},
+
+  // ---- A ----
+  {root:'A',type:'maj', typeFull:'大三和弦',frets:[2,1,0,0],fingers:[2,1,0,0],notes:'A C# E'},
+  {root:'A',type:'m',   typeFull:'小三和弦',frets:[2,0,0,0],fingers:[2,0,0,0],notes:'A C E'},
+  {root:'A',type:'7',   typeFull:'属七和弦',frets:[0,1,0,0],fingers:[0,1,0,0],notes:'A C# E G'},
+  {root:'A',type:'maj7',typeFull:'大七和弦',frets:[1,1,0,0],fingers:[1,2,0,0],notes:'A C# E G#'},
+  {root:'A',type:'m7',  typeFull:'小七和弦',frets:[0,0,0,0],fingers:[0,0,0,0],notes:'A C E G'},
+  {root:'A',type:'sus2',typeFull:'挂二和弦',frets:[2,2,0,0],fingers:[1,2,0,0],notes:'A B E'},
+  {root:'A',type:'sus4',typeFull:'挂四和弦',frets:[2,2,2,0],fingers:[1,2,3,0],notes:'A D E'},
+
+  // ---- B ----
+  {root:'B',type:'maj', typeFull:'大三和弦',frets:[4,3,2,2],fingers:[4,3,1,2],notes:'B D# F#',barre:{fret:2,from:2,to:3}},
+  {root:'B',type:'m',   typeFull:'小三和弦',frets:[4,2,2,2],fingers:[4,1,2,3],notes:'B D F#',barre:{fret:2,from:1,to:3}},
+  {root:'B',type:'7',   typeFull:'属七和弦',frets:[2,3,2,2],fingers:[1,3,2,4],notes:'B D# F# A',barre:{fret:2,from:0,to:3}},
+  {root:'B',type:'maj7',typeFull:'大七和弦',frets:[3,3,2,2],fingers:[3,4,1,2],notes:'B D# F# A#',barre:{fret:2,from:2,to:3}},
+  {root:'B',type:'m7',  typeFull:'小七和弦',frets:[2,2,2,2],fingers:[1,2,3,4],notes:'B D F# A',barre:{fret:2,from:0,to:3}},
+  {root:'B',type:'sus2',typeFull:'挂二和弦',frets:[4,2,2,0],fingers:[4,2,3,0],notes:'B C# F#'},
+  {root:'B',type:'sus4',typeFull:'挂四和弦',frets:[4,4,2,2],fingers:[3,4,1,2],notes:'B E F#',barre:{fret:2,from:2,to:3}},
+];
+
+// ===== INSTRUMENT STATE =====
+let currentInstrument = 'guitar'; // 'guitar' or 'uke'
+function getChordDB(){ return currentInstrument==='uke' ? UKE_CHORD_DB : CHORD_DB; }
+function getStringLabels(){ return currentInstrument==='uke' ? ['G','C','E','A'] : ['E','A','D','G','B','e']; }
+
+function setInstrument(inst, el){
+  currentInstrument = inst;
+  document.querySelectorAll('.inst-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  // Re-render chord page
+  renderChordPage();
+  // Hide related chords (stale data)
+  document.getElementById('relatedSection').style.display='none';
+}
+
+// ===== CHORD DIAGRAM DRAWING =====
+// stringLabels: array of string names (6 for guitar, 4 for uke)
+function drawChordDiagram(svgEl, frets, barre, scale, stringLabels) {
+  scale = scale || 1;
+  const nStrings = frets.length; // 6 or 4
+  const ml=22*scale, mt=30*scale, sw=18*scale, fh=20*scale, FR=5, dotR=5.5*scale;
+  const W=ml*2+sw*(nStrings-1), H=mt+fh*FR+20*scale;
+  svgEl.setAttribute('width',W); svgEl.setAttribute('height',H);
+  svgEl.innerHTML='';
+  const ns='http://www.w3.org/2000/svg';
+  const mk=(tag,a)=>{ const e=document.createElementNS(ns,tag); for(const[k,v] of Object.entries(a)) e.setAttribute(k,v); return e; };
+
+  const active=frets.filter(f=>f>0);
+  const rawMin = active.length ? Math.min(...active) : 1;
+  const hasOpenOrMute = frets.some(f=>f<=0);
+  const hasBarre = !!barre;
+  // Only scroll away from nut if: has barre OR (all active frets >=3 AND no open strings)
+  const shouldOffset = !hasOpenOrMute && !hasBarre && rawMin >= 3;
+  let minFret = shouldOffset ? rawMin : 1;
+
+  if(minFret > 1){
+    const t=mk('text',{x:ml-14*scale,y:mt+fh*0.65,fill:'#777','font-size':8*scale,'font-family':'sans-serif'});
+    t.textContent=minFret; svgEl.appendChild(t);
+  } else {
+    minFret=1;
+    svgEl.appendChild(mk('rect',{x:ml,y:mt-3*scale,width:sw*(nStrings-1),height:3.5*scale,fill:'#999',rx:1}));
+  }
+  for(let f=0;f<=FR;f++) svgEl.appendChild(mk('line',{x1:ml,y1:mt+f*fh,x2:ml+sw*(nStrings-1),y2:mt+f*fh,stroke:'#333','stroke-width':1*scale}));
+  for(let s=0;s<nStrings;s++) svgEl.appendChild(mk('line',{x1:ml+s*sw,y1:mt,x2:ml+s*sw,y2:mt+FR*fh,stroke:'#3a3a3a','stroke-width':1*scale}));
+
+  if(barre){
+    const by=mt+(barre.fret-minFret+0.5)*fh;
+    const bx1=ml+barre.from*sw, bx2=ml+barre.to*sw;
+    svgEl.appendChild(mk('rect',{x:bx1-dotR*0.5,y:by-dotR,width:bx2-bx1+dotR,height:dotR*2,fill:'#e8c547',rx:dotR}));
+  }
+  frets.forEach((f,si)=>{
+    const x=ml+si*sw;
+    if(f===-1){
+      const s=4.5*scale;
+      svgEl.appendChild(mk('line',{x1:x-s,y1:mt-13*scale,x2:x+s,y2:mt-5*scale,stroke:'#555','stroke-width':1.4*scale}));
+      svgEl.appendChild(mk('line',{x1:x+s,y1:mt-13*scale,x2:x-s,y2:mt-5*scale,stroke:'#555','stroke-width':1.4*scale}));
+    } else if(f===0){
+      svgEl.appendChild(mk('circle',{cx:x,cy:mt-9*scale,r:3.8*scale,fill:'none',stroke:'#777','stroke-width':1.4*scale}));
+    } else {
+      if(barre&&barre.fret===f&&si>=barre.from&&si<=barre.to) return;
+      const y=mt+(f-minFret+0.5)*fh;
+      svgEl.appendChild(mk('circle',{cx:x,cy:y,r:dotR,fill:'#e8c547'}));
+    }
+  });
+  const labels = stringLabels || (nStrings===4 ? ['G','C','E','A'] : ['E','A','D','G','B','e']);
+  labels.forEach((s,i)=>{
+    const t=mk('text',{x:ml+i*sw,y:mt+FR*fh+13*scale,fill:'#555','font-size':7.5*scale,'text-anchor':'middle','font-family':'sans-serif'});
+    t.textContent=s; svgEl.appendChild(t);
+  });
+}
+
+// ===== PAGE SWITCHING =====
+function showPage(page, el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  el.classList.add('active');
+}
+
+// ===== CHORD PAGE =====
+let activeChordType='all';
+let activeChordRoot='all';
+let modalList=[], modalIdx=0;
+
+function initChordPage(){
+  // Root tabs
+  const rootTabs=document.getElementById('chordRootTabs');
+  [{key:'all',label:'全部'},...ALL_KEYS.map(k=>({key:k,label:k}))].forEach(item=>{
+    const b=document.createElement('button');
+    b.className=(item.key==='all'?'ctype-btn active':'croot-btn');
+    if(item.key==='all') b.classList.add('active');
+    b.textContent=item.label;
+    b.dataset.root=item.key;
+    b.onclick=()=>{
+      activeChordRoot=item.key;
+      document.querySelectorAll('#chordRootTabs button').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      renderChordPage();
+    };
+    rootTabs.appendChild(b);
+  });
+
+  // Type tabs
+  const tabs=document.getElementById('chordTypeTabs');
+  CHORD_TYPES.forEach(ct=>{
+    const b=document.createElement('button');
+    b.className='ctype-btn'+(ct.type==='all'?' active':'');
+    b.textContent=ct.label;
+    b.onclick=()=>{ activeChordType=ct.type; document.querySelectorAll('.ctype-btn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); renderChordPage(); };
+    tabs.appendChild(b);
+  });
+  renderChordPage();
+}
+
+function renderChordPage(){
+  const root=activeChordRoot;
+  let list=getChordDB();
+  if(root!=='all') list=list.filter(c=>c.root===root);
+  if(activeChordType!=='all') list=list.filter(c=>c.type===activeChordType);
+  const grid=document.getElementById('chordsGrid');
+  grid.innerHTML='';
+  list.forEach((chord,i)=>{
+    const card=document.createElement('div'); card.className='chord-card';
+    const nm=chord.root+(chord.type==='maj'?'':chord.type);
+    card.innerHTML=`<div class="chord-name">${nm}</div><div class="chord-type-label">${chord.typeFull}</div>`;
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    card.appendChild(svg); drawChordDiagram(svg,chord.frets,chord.barre,0.82);
+    card.onclick=()=>openModal(list,i);
+    grid.appendChild(card);
+  });
+}
+
+function openModal(list,idx){ modalList=list; modalIdx=idx; renderModal(); document.getElementById('chordModal').classList.add('open'); }
+function renderModal(){
+  const c=modalList[modalIdx];
+  document.getElementById('modalName').textContent=c.root+(c.type==='maj'?'':c.type);
+  document.getElementById('modalType').textContent=c.typeFull;
+  document.getElementById('modalNotes').textContent=c.notes;
+  document.getElementById('modalFingers').textContent='指法：'+c.fingers.map(f=>f===0?'○':f).join(' ');
+  const svg=document.getElementById('modalSvg');
+  drawChordDiagram(svg,c.frets,c.barre,1.18,getStringLabels());
+}
+function closeModalBg(e){ if(e.target===document.getElementById('chordModal')) closeModal(); }
+function closeModal(){ document.getElementById('chordModal').classList.remove('open'); }
+function modalNav(d){ modalIdx=(modalIdx+d+modalList.length)%modalList.length; renderModal(); }
+
+// ===== QUIZ =====
+let currentQ=null, mode='options', difficulty=1;
+
+// --- Chord quality per degree in major scale ---
+// 1=maj, 2=m, 3=m, 4=maj, 5=maj, 6=m, 7=dim
+const DEGREE_QUALITY = ['maj','m','m','maj','maj','m','dim'];
+const QUALITY_LABEL  = {maj:'大三和弦', m:'小三和弦', dim:'减三和弦'};
+const QUALITY_BADGE  = {maj:'badge-maj', m:'badge-min', dim:'badge-dim'};
+const QUALITY_SUFFIX = {maj:'', m:'m', dim:'dim'};
+
+// Common progressions: array of 0-indexed degrees
+const PROGRESSIONS = {
+  '1645': [0,5,3,4],
+  '1456': [0,3,4,5],
+  '1564': [0,4,5,3],
+  '1625': [0,5,1,4],
+  '1234': [0,1,2,3],
+  '1357': [0,2,4,6],
+  '2516': [1,4,0,5],
+  '6251': [5,1,4,0],
+};
+const PROG_KEYS = Object.keys(PROGRESSIONS);
+let stats={total:0,correct:0,wrong:0}, answered=false;
+
+function setDifficulty(d,el){
+  difficulty=d;
+  document.querySelectorAll('.diff-tab').forEach(t=>t.classList.remove('active')); el.classList.add('active');
+  document.getElementById('lv1Controls').style.display=d===1?'flex':'none';
+  document.getElementById('lv2Controls').style.display=d===2?'flex':'none';
+  document.getElementById('lv3Controls').style.display=d===3?'flex':'none';
+  document.getElementById('lv4Controls').style.display=d===4?'flex':'none';
+  document.getElementById('qText').innerHTML='点击「出题」开始练习';
+  document.getElementById('feedback').textContent='';
+  document.getElementById('optionsArea').innerHTML='';
+  document.getElementById('nextBtn').classList.remove('visible');
+  document.getElementById('relatedSection').style.display='none';
+  // hide lv3 extra UI when switching away
+  const pe = document.getElementById('progExtra');
+  if(pe) pe.remove();
+}
+function setMode(m,el){
+  mode=m;
+  document.querySelectorAll('.mode-tab').forEach(t=>t.classList.remove('active')); el.classList.add('active');
+  document.getElementById('optionsArea').style.display=m==='options'?'grid':'none';
+  document.getElementById('inputArea').style.display=m==='input'?'flex':'none';
+}
+function pickRandom(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function generateQuestion(){
+  answered=false;
+  document.getElementById('nextBtn').classList.remove('visible');
+  document.getElementById('feedback').textContent=''; document.getElementById('feedback').className='feedback';
+  document.getElementById('answerInput').value=''; document.getElementById('answerInput').className='answer-input';
+  document.getElementById('relatedSection').style.display='none';
+  const _pcd=document.getElementById('progChordDiagrams'); if(_pcd) _pcd.remove();
+
+  if(difficulty===3){ generateLv3(); return; }
+  if(difficulty===4){ generateLv4(); return; }
+
+  const deg=Math.floor(Math.random()*7);
+  if(difficulty===1){
+    const keyVal=document.getElementById('lv1KeySelect').value;
+    const dirVal=document.getElementById('lv1DirSelect').value;
+    const key=keyVal==='random'?pickRandom(ALL_KEYS):keyVal;
+    const dir=dirVal==='random'?pickRandom(['numToNote','noteToNum']):dirVal;
+    const note=KEY_SCALES[key][deg];
+    const answer=dir==='numToNote'?note:String(deg+1);
+    const qd=dir==='numToNote'
+      ?`<span class="chord">${key}调</span><span class="arrow"> </span><span class="key">${deg+1}</span><span class="arrow"> = ?</span>`
+      :`<span class="chord">${key}调</span><span class="arrow"> </span><span class="key">${note}</span><span class="arrow"> = ?</span>`;
+    currentQ={key,deg,note,dir,answer,lv:1};
+    document.getElementById('qText').innerHTML=qd;
+    document.getElementById('qMode').textContent=dir==='numToNote'?'数字 → 音名':'音名 → 数字';
+    document.getElementById('qProgress').textContent=`第 ${stats.total+1} 题`;
+    if(mode==='options') renderOpts(dir,answer,key,null);
+  } else {
+    const fkv=document.getElementById('fromKeySelect').value;
+    const tkv=document.getElementById('toKeySelect').value;
+    const dv=document.getElementById('dirSelect').value;
+    let fk=fkv==='random'?pickRandom(ALL_KEYS):fkv;
+    let tk=tkv==='random'?pickRandom(ALL_KEYS):tkv;
+    while(tk===fk) tk=pickRandom(ALL_KEYS);
+    const dir=dv==='random'?pickRandom(['numToNote','noteToNum']):dv;
+    const fn=KEY_SCALES[fk][deg], tn=KEY_SCALES[tk][deg];
+    const answer=dir==='numToNote'?tn:String(deg+1);
+    const qd=dir==='numToNote'
+      ?`<span class="chord">${fk}调 <em style="font-style:normal;color:#888;font-size:0.65em;vertical-align:middle">${deg+1}=</em>${fn}</span><span class="arrow">→</span><span class="key">${tk}调</span> = ?`
+      :`<span class="chord">${fk}调 ${fn}（${deg+1}）</span><span class="arrow">→</span><span class="key">${tk}调</span> = ?`;
+    currentQ={fk,tk,deg,fn,tn,dir,answer,lv:2};
+    document.getElementById('qText').innerHTML=qd;
+    document.getElementById('qMode').textContent=dir==='numToNote'?'数字 → 音名':'音名 → 数字';
+    document.getElementById('qProgress').textContent=`第 ${stats.total+1} 题`;
+    if(mode==='options') renderOpts(dir,answer,null,tk);
+  }
+  if(difficulty!==3){
+    document.getElementById('optionsArea').style.display=mode==='options'?'grid':'none';
+    document.getElementById('inputArea').style.display=mode==='input'?'flex':'none';
+  }
+}
+
+function generateLv3(){
+  const keyVal=document.getElementById('lv3KeySelect').value;
+  const progVal=document.getElementById('lv3ProgSelect').value;
+  const typeVal=document.getElementById('lv3TypeSelect').value;
+
+  const key=keyVal==='random'?pickRandom(ALL_KEYS):keyVal;
+  const progKey=progVal==='random'?pickRandom(PROG_KEYS):progVal;
+  const degrees=PROGRESSIONS[progKey]; // e.g. [0,5,3,4]
+  const scale=KEY_SCALES[key];
+
+  // Pick which degree in the progression to ask about
+  const askIdx=Math.floor(Math.random()*degrees.length);
+  const askDeg=degrees[askIdx]; // 0-indexed scale degree
+
+  const qtype=typeVal==='random'?pickRandom(['chordName','chordType']):typeVal;
+
+  // Build answer
+  const noteName=scale[askDeg];
+  const quality=DEGREE_QUALITY[askDeg];
+  const chordName=noteName+(quality==='maj'?'':quality==='m'?'m':'dim');
+  const answer=qtype==='chordName'?chordName:quality;
+
+  currentQ={key,progKey,degrees,askIdx,askDeg,noteName,quality,chordName,qtype,answer,lv:3};
+
+  // Render progression display
+  const degNums=degrees.map(d=>d+1); // 1-indexed display
+  document.getElementById('qMode').textContent=`和弦走向 ${progKey}`;
+  document.getElementById('qProgress').textContent=`第 ${stats.total+1} 题`;
+
+  // Build visual progression inside q-main
+  const progHTML=degrees.map((d,i)=>{
+    const isAsking=i===askIdx;
+    const dn=d+1;
+    const cls=isAsking?'prog-chord asking':'prog-chord';
+    const inner=isAsking
+      ?`<div class="pc-degree">${dn}</div><div class="pc-question">?</div>`
+      :`<div class="pc-degree">${dn}</div><div class="pc-name">${scale[d]}</div>`;
+    return (i>0?'<span class="prog-arrow">→</span>':'')+`<div class="${cls}">${inner}</div>`;
+  }).join('');
+
+  document.getElementById('qText').innerHTML=`
+    <div class="prog-info">${key} 调 &nbsp;·&nbsp; ${progKey} 走向</div>
+    <div class="prog-display">${progHTML}</div>
+    <div class="q-label">${qtype==='chordName'?'第 '+degNums[askIdx]+' 级的和弦名是？':'第 '+degNums[askIdx]+' 级是大三还是小三和弦？'}</div>
+  `;
+
+  // Hide text input area, hide options initially
+  document.getElementById('optionsArea').style.display='grid';
+  document.getElementById('inputArea').style.display='none';
+
+  // Build options
+  renderLv3Opts(qtype, answer, key, scale);
+}
+
+function renderLv3Opts(qtype, answer, key, scale){
+  const area=document.getElementById('optionsArea');
+  let options;
+  if(qtype==='chordName'){
+    // All 7 chord names in this key as options
+    options=KEY_SCALES[key].map((n,i)=>{
+      const q=DEGREE_QUALITY[i];
+      return n+(q==='maj'?'':q==='m'?'m':'dim');
+    });
+    // Deduplicate and shuffle
+    options=[...new Set(options)].sort(()=>Math.random()-0.5);
+  } else {
+    options=['maj','m','dim'].sort(()=>Math.random()-0.5);
+  }
+  area.innerHTML=options.map(o=>{
+    const label=qtype==='chordType'?(o==='maj'?'大三和弦':o==='m'?'小三和弦':'减三和弦'):o;
+    return `<button class="option-btn" style="font-size:0.78rem;padding:8px 4px" onclick="checkLv3Option('${o}',this)">${label}</button>`;
+  }).join('');
+}
+
+function checkLv3Option(val,btn){
+  if(answered) return; answered=true; stats.total++;
+  document.querySelectorAll('.option-btn').forEach(b=>b.disabled=true);
+  const correct=val===currentQ.answer;
+  if(correct){ btn.classList.add('correct'); stats.correct++; }
+  else{
+    btn.classList.add('wrong'); stats.wrong++;
+    document.querySelectorAll('.option-btn').forEach(b=>{ if(b.textContent.trim()===currentQ.answer||b.getAttribute('onclick').includes("'"+currentQ.answer+"'")) b.classList.add('correct'); });
+  }
+  updateStats();
+  showLv3Feedback(correct);
+  document.getElementById('nextBtn').classList.add('visible');
+  revealProgression();
+}
+
+function revealProgression(){
+  const {key,degrees,askIdx}=currentQ;
+  const scale=KEY_SCALES[key];
+  const cards=document.querySelectorAll('.prog-chord');
+  cards.forEach((card,i)=>{
+    const d=degrees[i];
+    const q=DEGREE_QUALITY[d];
+    const nm=scale[d]+(q==='maj'?'':q==='m'?'m':'dim');
+    const isAsking=i===askIdx;
+    card.classList.remove('asking');
+    card.classList.add(isAsking?(document.querySelector('.option-btn.correct')?'revealed-correct':'revealed-wrong'):'');
+    card.innerHTML=`
+      <div class="pc-degree">${d+1}</div>
+      <div class="pc-answer">${nm}</div>
+      <div class="pc-name"><span class="chord-type-badge ${QUALITY_BADGE[q]}">${QUALITY_LABEL[q].slice(0,2)}</span></div>
+    `;
+  });
+  // Show chord diagrams for all chords in progression
+  showProgChordDiagrams(key, degrees);
+}
+
+function showProgChordDiagrams(key, degrees){
+  const scale=KEY_SCALES[key];
+  const db=getChordDB();
+  const existing=document.getElementById('progChordDiagrams');
+  if(existing) existing.remove();
+
+  const section=document.createElement('div');
+  section.id='progChordDiagrams';
+  section.style.marginTop='18px';
+
+  const title=document.createElement('div');
+  title.className='lv4-section-title';
+  title.textContent='🎸 走向和弦图（点击放大）';
+  section.appendChild(title);
+
+  const grid=document.createElement('div');
+  grid.className='lv4-answer-grid';
+
+  degrees.forEach((d,i)=>{
+    const q=DEGREE_QUALITY[d];
+    const noteName=scale[d];
+    const chordName=noteName+(q==='maj'?'':q==='m'?'m':'dim');
+    const chordData=db.find(c=>c.root===noteName&&c.type===q);
+
+    const card=document.createElement('div');
+    card.className='lv4-chord-card';
+    card.innerHTML=`<div class="degree-badge">${d+1}</div>
+      <div class="lv4-chord-name">${chordName}</div>
+      <div class="lv4-chord-type">${q in QUALITY_LABEL?QUALITY_LABEL[q]:''}</div>`;
+
+    if(chordData){
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      card.appendChild(svg);
+      drawChordDiagram(svg, chordData.frets, chordData.barre, 0.82, getStringLabels());
+      const allForRoot=db.filter(c=>c.root===noteName);
+      card.onclick=()=>openModal(allForRoot, allForRoot.indexOf(chordData));
+    } else {
+      const placeholder=document.createElement('div');
+      placeholder.style.cssText='color:var(--muted);font-size:0.75rem;padding:10px;';
+      placeholder.textContent='暂无和弦图';
+      card.appendChild(placeholder);
+    }
+    grid.appendChild(card);
+  });
+
+  section.appendChild(grid);
+  document.getElementById('relatedSection').before(section);
+}
+
+function showLv3Feedback(ok){
+  const fb=document.getElementById('feedback');
+  fb.className='feedback '+(ok?'correct':'wrong');
+  const cq=currentQ;
+  const label=cq.qtype==='chordName'?cq.chordName:(cq.quality==='maj'?'大三和弦':cq.quality==='m'?'小三和弦':'减三和弦');
+  fb.innerHTML=ok?'✓ 正确！':`✗ 错误 &nbsp; 正确答案：<span class="correct-ans">${label}</span>`;
+}
+
+function generateLv4(){
+  const keyVal=document.getElementById('lv4KeySelect').value;
+  const progVal=document.getElementById('lv4ProgSelect').value;
+  const key=keyVal==='random'?pickRandom(ALL_KEYS):keyVal;
+  const progKey=progVal==='random'?pickRandom(PROG_KEYS):progVal;
+  const degrees=PROGRESSIONS[progKey];
+  const scale=KEY_SCALES[key];
+
+  // Build correct answers for all positions
+  const answers=degrees.map(d=>{
+    const q=DEGREE_QUALITY[d];
+    return scale[d]+(q==='maj'?'':q==='m'?'m':'dim');
+  });
+
+  currentQ={key,progKey,degrees,answers,lv4Inputs:[],lv:4};
+
+  document.getElementById('qMode').textContent=`完整走向 ${progKey}`;
+  document.getElementById('qProgress').textContent=`第 ${stats.total+1} 题`;
+  document.getElementById('optionsArea').innerHTML='';
+  document.getElementById('optionsArea').style.display='none';
+  document.getElementById('inputArea').style.display='none';
+  document.getElementById('feedback').textContent='';
+  document.getElementById('feedback').className='feedback';
+
+  // Build prog display with input boxes per chord
+  const progHTML=degrees.map((d,i)=>
+    (i>0?'<span class="prog-arrow">→</span>':'')+
+    `<div class="prog-chord asking" id="lv4card${i}">
+      <div class="pc-degree">${d+1}</div>
+      <input class="lv4-input" id="lv4in${i}" type="text" placeholder="?" maxlength="5"
+        oninput="lv4InputChange()"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();lv4FocusNext(${i});}">
+    </div>`
+  ).join('');
+
+  document.getElementById('qText').innerHTML=`
+    <div class="prog-info">${key} 调 &nbsp;·&nbsp; ${progKey} 走向</div>
+    <div class="prog-display">${progHTML}</div>
+    <div class="q-label" style="margin-top:8px">填写这 ${degrees.length} 个级数对应的和弦名</div>
+  `;
+
+  // Submit button (enabled only when all filled)
+  const submitBtn=document.createElement('button');
+  submitBtn.className='btn';
+  submitBtn.id='lv4SubmitBtn';
+  submitBtn.style.cssText='display:block;margin:14px auto 0;opacity:0.4;pointer-events:none;';
+  submitBtn.textContent='提交答案';
+  submitBtn.onclick=checkLv4;
+  document.getElementById('feedback').after(submitBtn);
+
+  // Focus first input
+  setTimeout(()=>{ const f=document.getElementById('lv4in0'); if(f) f.focus(); },100);
+}
+
+function lv4InputChange(){
+  const degrees=currentQ.degrees;
+  const allFilled=degrees.every((_,i)=>{
+    const el=document.getElementById('lv4in'+i);
+    return el&&el.value.trim().length>0;
+  });
+  const btn=document.getElementById('lv4SubmitBtn');
+  if(btn){ btn.style.opacity=allFilled?'1':'0.4'; btn.style.pointerEvents=allFilled?'auto':'none'; }
+}
+
+function lv4FocusNext(i){
+  const next=document.getElementById('lv4in'+(i+1));
+  if(next) next.focus();
+  else checkLv4();
+}
+
+function checkLv4(){
+  if(answered) return;
+  const {degrees,answers,key,progKey}=currentQ;
+  const norm=s=>s.trim().replace(/\s/g,'').toLowerCase();
+
+  let allCorrect=true;
+  let correctCount=0;
+
+  degrees.forEach((_,i)=>{
+    const inp=document.getElementById('lv4in'+i);
+    const card=document.getElementById('lv4card'+i);
+    const q=DEGREE_QUALITY[degrees[i]];
+    if(!inp||!card) return;
+    inp.disabled=true;
+    const userVal=norm(inp.value);
+    const correctVal=norm(answers[i]);
+    const isCorrect=userVal===correctVal;
+    if(isCorrect){ correctCount++; }
+    else { allCorrect=false; }
+
+    card.classList.remove('asking');
+    card.classList.add(isCorrect?'revealed-correct':'revealed-wrong');
+    // Replace input with result display
+    card.innerHTML=`
+      <div class="pc-degree">${degrees[i]+1}</div>
+      <div class="pc-answer" style="color:${isCorrect?'var(--correct)':'var(--wrong)'}">${inp.value.trim()||'—'}</div>
+      ${!isCorrect?`<div class="pc-name" style="color:var(--accent);font-size:0.8rem">${answers[i]}</div>`:''}
+      <div class="pc-name"><span class="chord-type-badge ${QUALITY_BADGE[q]}">${QUALITY_LABEL[q].slice(0,2)}</span></div>
+    `;
+  });
+
+  answered=true;
+  stats.total++;
+  if(allCorrect) stats.correct++;
+  else if(correctCount>0) stats.correct+=correctCount/degrees.length; // partial credit
+  updateStats();
+
+  const btn=document.getElementById('lv4SubmitBtn');
+  if(btn) btn.remove();
+
+  const fb=document.getElementById('feedback');
+  fb.className='feedback '+(allCorrect?'correct':'wrong');
+  if(allCorrect){
+    fb.innerHTML='✓ 全对！走向掌握得很好！';
+  } else {
+    fb.innerHTML=`${correctCount}/${degrees.length} 正确 &nbsp;·&nbsp; 正确答案：<span class="correct-ans">${answers.join(' → ')}</span>`;
+  }
+
+  document.getElementById('nextBtn').classList.add('visible');
+  showProgChordDiagrams(key, degrees);
+}
+
+function renderOpts(dir,answer,key,toKey){
+  const area=document.getElementById('optionsArea');
+  let options;
+  if(dir==='numToNote'){
+    const k=key||toKey;
+    options=KEY_SCALES[k].slice().sort(()=>Math.random()-0.5);
+  } else {
+    options=['1','2','3','4','5','6','7'].sort(()=>Math.random()-0.5);
+  }
+  area.innerHTML=options.map(o=>`<button class="option-btn" onclick="checkOption('${o}',this)">${o}</button>`).join('');
+}
+
+function checkOption(val,btn){
+  if(answered) return; answered=true; stats.total++;
+  document.querySelectorAll('.option-btn').forEach(b=>b.disabled=true);
+  if(val===currentQ.answer){ btn.classList.add('correct'); stats.correct++; showFeedback(true); }
+  else {
+    btn.classList.add('wrong'); stats.wrong++;
+    document.querySelectorAll('.option-btn').forEach(b=>{ if(b.textContent.trim()===currentQ.answer) b.classList.add('correct'); });
+    showFeedback(false);
+  }
+  updateStats(); document.getElementById('nextBtn').classList.add('visible');
+  showRelated();
+}
+function checkInput(){
+  if(answered) return;
+  const val=document.getElementById('answerInput').value.trim();
+  if(!val) return; answered=true; stats.total++;
+  const norm=s=>s.replace('♭','b').replace('♯','#').toLowerCase();
+  if(norm(val)===norm(currentQ.answer)){ document.getElementById('answerInput').classList.add('correct'); stats.correct++; showFeedback(true); }
+  else { document.getElementById('answerInput').classList.add('wrong'); stats.wrong++; showFeedback(false); }
+  updateStats(); document.getElementById('nextBtn').classList.add('visible');
+  showRelated();
+}
+function showFeedback(ok){
+  const fb=document.getElementById('feedback');
+  fb.className='feedback '+(ok?'correct':'wrong');
+  fb.innerHTML=ok?'✓ 正确！':`✗ 错误 &nbsp; 正确答案：<span class="correct-ans">${currentQ.answer}</span>`;
+}
+function showRelated(){
+  const ans = currentQ.answer;
+  let root;
+  if (!isNaN(parseInt(ans))) {
+    root = currentQ.lv === 1 ? currentQ.key : currentQ.tk;
+  } else {
+    root = ALL_KEYS.find(k => ans === k) || ALL_KEYS.find(k => ans.startsWith(k));
+  }
+  if (!root || !ALL_KEYS.includes(root)) return;
+  const related = getChordDB().filter(c => c.root === root);
+  const grid = document.getElementById('relatedGrid');
+  grid.innerHTML = '';
+  related.forEach((c, i) => {
+    const card = document.createElement('div'); card.className = 'chord-card';
+    const nm = c.root + (c.type === 'maj' ? '' : c.type);
+    card.innerHTML = `<div class="chord-name">${nm}</div><div class="chord-type-label">${c.typeFull}</div>`;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    card.appendChild(svg);
+    drawChordDiagram(svg, c.frets, c.barre, 0.78, getStringLabels());
+    card.onclick = () => openModal(related, i);
+    grid.appendChild(card);
+  });
+  document.querySelector('#relatedSection .related-title').textContent = `📌 ${root} 的相关和弦（点击放大）`;
+  document.getElementById('relatedSection').style.display = 'block';
+  setTimeout(() => document.getElementById('relatedSection').scrollIntoView({behavior:'smooth', block:'nearest'}), 120);
+}
+function updateStats(){
+  document.getElementById('statTotal').textContent=stats.total;
+  document.getElementById('statCorrect').textContent=stats.correct;
+  document.getElementById('statWrong').textContent=stats.wrong;
+}
+function resetStats(){
+  stats={total:0,correct:0,wrong:0}; updateStats();
+  document.getElementById('qText').textContent='点击「出题」开始练习';
+  document.getElementById('qProgress').textContent='准备开始';
+  document.getElementById('feedback').textContent='';
+  document.getElementById('optionsArea').innerHTML='';
+  document.getElementById('nextBtn').classList.remove('visible');
+  document.getElementById('relatedSection').style.display='none';
+  const pcd=document.getElementById('progChordDiagrams'); if(pcd) pcd.remove();
+}
+
+// ===== TABLE =====
+function renderTable(){
+  const t=document.getElementById('refTable');
+  const h=['调式','1','2','3','4','5','6','7'];
+  const rows=ALL_KEYS.map(k=>[k,...KEY_SCALES[k]]);
+  t.innerHTML=`<thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+}
+
+// ===== INIT =====
+function populateSelects(){
+  ['lv1KeySelect','fromKeySelect','toKeySelect','lv3KeySelect','lv4KeySelect'].forEach(id=>{
+    const sel=document.getElementById(id);
+    ALL_KEYS.forEach(k=>{ const o=document.createElement('option'); o.value=k; o.textContent=k+' 调'; sel.appendChild(o); });
+  });
+}
+renderTable(); populateSelects(); initChordPage();
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&answered&&document.activeElement.id!=='answerInput') generateQuestion(); });
+</script>
+</body>
+</html>
